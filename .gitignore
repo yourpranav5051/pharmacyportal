@@ -1,26 +1,14 @@
-# Environment & secrets
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+
+# Environment files
 .env
 .env.*
 !.env.example
 
-# Maven / Java
-backend/target/
-target/
-*.jar
-*.war
-*.class
-
-# Node / Frontend
-frontend/node_modules/
-node_modules/
-frontend/dist/
-dist/
-*.local
-
-# IDEs & OS
-.idea/
-*.iml
-.vscode/
+# Logs & OS files
+*.log
 .DS_Store
 Thumbs.db
-*.log
