@@ -1,21 +1,14 @@
-# Dependencies
+# Dependencies & build outputs
 node_modules/
-
-# Build output
 dist/
+build/
 
-# Environment variables
+# Environment files
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
-# Logs
-logs/
+# Logs & OS files
 *.log
-npm-debug.log*
-
-# Editor & OS files
-.vscode/
-.idea/
 .DS_Store
 Thumbs.db

@@ -1,43 +1,88 @@
-# MedStock Frontend (Mobile & Desktop Ready)
+# MedStock
 
-Responsive **React + Vite + Tailwind CSS** frontend for **MedStock** — a batch-aware medicine inventory, expiry tracking, and reorder management web/mobile application for small pharmacies.
+Batch-aware medicine inventory and expiry management web application for small pharmacies (MERN stack).
 
-> **Note:** MedStock is a student MVP prototype and not certified pharmacy or medical software.
+> MedStock is a student/MVP project and is not certified pharmacy or medical software. All seed data is fictional.
 
-## Features Implemented
+## Architecture & Rules
 
-- **Responsive Mobile & Desktop UI**:
-  - **Mobile / Tablet**: Native-app style sticky header, bottom tab navigation bar (`Home`, `Stock`, `Reports`, `Reorder`, `Settings`), bottom-sheet modals, and card-based stock views.
-  - **Laptop / Desktop**: Fixed navigation sidebar, spacious multi-column KPI dashboard, searchable tables, and slide-over FEFO batch drawer.
-- **Multi-Pharmacy Isolation & Demo Accounts**:
-  - Separate isolated workspaces (`CarePlus Pharmacy` and `GreenCross Medicals`) plus option to register a new pharmacy.
-- **Batch & FEFO Expiry Engine** (`src/utils/stockLogic.js`):
-  - Dynamic date-only status calculation (`EXPIRED`, `NEAR EXPIRY`, `OK`, `EMPTY`).
-  - Expired batches are automatically excluded from `sellableStock` and low-stock threshold checks.
-  - **FEFO (First Expired, First Out)** batch ordering highlights which batch to dispense first.
-  - Strict validation prevents negative stock, double-click over-reductions, invalid dates, and duplicate batch numbers.
-- **Reports & Reorder List**:
-  - Printable & CSV-exportable **Inventory Report**, **Expiry Report**, **Stock Movement Log**, and **Reorder List** (with WhatsApp/text clipboard copy).
-- **Configurable Settings & QA Date Preview**:
-  - Adjustable `nearExpiryDays` (`30`, `60`, `90`, or custom days) and a date preview tool to verify expiry transitions.
+- `/server` — Node.js, Express, Mongoose (MongoDB), `bcrypt`, `jsonwebtoken`, `dayjs`
+- `/client` — React 18, Vite, Tailwind CSS, React Router, `lucide-react`
+- Non-negotiable domain rules are documented in [ARCHITECTURE.md](ARCHITECTURE.md):
+  - Multi-tenant isolation (`pharmacyId` derived strictly from verified JWT)
+  - Non-negative integer stock with atomic MongoDB updates (`$inc` + `quantity >= amount`)
+  - Dynamic date-only batch status (`EMPTY`, `EXPIRED`, `NEAR EXPIRY`, `OK`)
+  - Non-expired `sellableStock` and FEFO (First Expired, First Out) ordering
 
-## Running Locally
+## Prerequisites
 
-```bash
-cd medstock-frontend
-npm install
-npm run dev
-```
+- **Node.js** 20+ and **npm**
+- **Docker Desktop** (for local MongoDB 7 replica set) or a local MongoDB instance
 
-## Running Unit Tests & Production Build
+## Quick Start
 
-```bash
-npm test
-npm run build
-```
+1. **Start MongoDB**
 
-## Demo Credentials
+   ```bash
+   docker compose up -d --wait
+   ```
 
-- **Pharmacy 1 (Pharmacist):** `careplus@medstock.demo` / `demo123`
-- **Pharmacy 1 (Assistant):** `assistant@medstock.demo` / `demo123`
-- **Pharmacy 2 (Pharmacist):** `greencross@medstock.demo` / `demo123`
+2. **Configure environment variables**
+
+   ```bash
+   cp server/.env.example server/.env
+   ```
+
+   Edit `server/.env` if needed (especially `JWT_SECRET`, minimum 32 characters).
+
+3. **Install dependencies & seed demo data**
+
+   ```bash
+   npm --prefix server install
+   npm --prefix client install
+   npm --prefix server run seed
+   ```
+
+4. **Start the backend and frontend dev servers**
+
+   ```bash
+   # Terminal 1 — Express API on http://localhost:5000
+   npm --prefix server run dev
+
+   # Terminal 2 — React + Vite UI on http://localhost:5173
+   npm --prefix client run dev
+   ```
+
+5. Open `http://localhost:5173` in your browser.
+
+## Environment Variables (`server/.env`)
+
+| Variable | Description | Default / Example |
+|---|---|---|
+| `PORT` | Express API port | `5000` |
+| `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/medstock?directConnection=true` |
+| `JWT_SECRET` | Signing secret (min 32 bytes, required) | `change-this-to-a-random-secret-at-least-32-chars` |
+| `JWT_EXPIRY_MINUTES` | JWT lifetime in minutes | `480` |
+| `CORS_ORIGIN` | Allowed frontend origin | `http://localhost:5173` |
+| `APP_TIMEZONE` | Calendar timezone for date-only checks | `Asia/Kolkata` |
+
+## Demo Login Credentials (from `server/seed.js`)
+
+| Pharmacy | Email | Password | Initial Alert Window |
+|---|---|---|---|
+| Demo Pharmacy A | `pharmacist.a@medstock.local` | `demo1234` | `60` days |
+| Demo Pharmacy B | `pharmacist.b@medstock.local` | `demo1234` | `45` days |
+
+## Verification & Builds
+
+- **Run backend unit & Supertest integration tests:**
+
+  ```bash
+  npm --prefix server test
+  ```
+
+- **Build production frontend bundle:**
+
+  ```bash
+  npm --prefix client run build
+  ```
