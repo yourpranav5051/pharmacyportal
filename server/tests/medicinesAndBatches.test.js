@@ -332,4 +332,55 @@ describe('Medicine & Batch Protected API', () => {
       .send({ action: 'add', amount: 1 });
     expect(crossPatch.status).toBe(404);
   });
+
+  test('PUT /api/batches/:id and DELETE /api/medicines/:id enforce tenant isolation', async () => {
+    const medA = await request(app)
+      .post('/api/medicines')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        name: 'Dolo',
+        strength: '650mg',
+        form: 'Tablet',
+        unit: 'tablets',
+        lowStockThreshold: 10,
+      });
+
+    const batchA = await request(app)
+      .post(`/api/medicines/${medA.body.id}/batches`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ batchNumber: 'DL-01', quantity: 20, expiryDate: dateOffset(80) });
+
+    // Pharmacy B cannot edit batchA or delete medA
+    expect(
+      (
+        await request(app)
+          .put(`/api/batches/${batchA.body.id}`)
+          .set('Authorization', `Bearer ${tokenB}`)
+          .send({ batchNumber: 'DL-HACK', quantity: 1, expiryDate: dateOffset(10) })
+      ).status
+    ).toBe(404);
+    expect(
+      (
+        await request(app)
+          .delete(`/api/medicines/${medA.body.id}`)
+          .set('Authorization', `Bearer ${tokenB}`)
+      ).status
+    ).toBe(404);
+
+    // Pharmacy A can edit batchA
+    const editRes = await request(app)
+      .put(`/api/batches/${batchA.body.id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ batchNumber: 'DL-01A', quantity: 25, expiryDate: dateOffset(90) });
+    expect(editRes.status).toBe(200);
+    expect(editRes.body.batchNumber).toBe('DL-01A');
+    expect(editRes.body.quantity).toBe(25);
+
+    // Pharmacy A can delete medA along with its batches
+    const delRes = await request(app)
+      .delete(`/api/medicines/${medA.body.id}`)
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(delRes.status).toBe(200);
+    expect(await Batch.countDocuments({ medicineId: medA.body.id })).toBe(0);
+  });
 });

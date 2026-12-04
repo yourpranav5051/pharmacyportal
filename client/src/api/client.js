@@ -109,9 +109,13 @@ export const api = {
   createMedicine: (payload) => apiRequest('/api/medicines', { method: 'POST', body: payload }),
   updateMedicine: (id, payload) =>
     apiRequest(`/api/medicines/${id}`, { method: 'PUT', body: payload }),
+  deleteMedicine: (id) =>
+    apiRequest(`/api/medicines/${id}`, { method: 'DELETE' }),
   getMedicineBatches: (medicineId) => apiRequest(`/api/medicines/${medicineId}/batches`),
   createBatch: (medicineId, payload) =>
     apiRequest(`/api/medicines/${medicineId}/batches`, { method: 'POST', body: payload }),
+  updateBatch: (batchId, payload) =>
+    apiRequest(`/api/batches/${batchId}`, { method: 'PUT', body: payload }),
   adjustBatchStock: (batchId, action, amount) =>
     apiRequest(`/api/batches/${batchId}/stock`, {
       method: 'PATCH',
