@@ -173,6 +173,64 @@ router.post('/medicines/:id/batches', async (req, res, next) => {
   }
 });
 
+router.put('/batches/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const pharmacyId = req.user.pharmacyId;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({
+        status: 404,
+        error: 'Not Found',
+        message: 'Batch not found',
+        fieldErrors: {},
+      });
+    }
+
+    const { fieldErrors, data } = validateCreateBatch(req.body);
+    if (Object.keys(fieldErrors).length > 0) {
+      return res.status(400).json({
+        status: 400,
+        error: 'Bad Request',
+        message: 'Validation failed',
+        fieldErrors,
+      });
+    }
+
+    const updated = await Batch.findOneAndUpdate(
+      { _id: id, pharmacyId },
+      { $set: data },
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      return res.status(404).json({
+        status: 404,
+        error: 'Not Found',
+        message: 'Batch not found',
+        fieldErrors: {},
+      });
+    }
+
+    const pharmacy = await Pharmacy.findOne({ _id: pharmacyId });
+    const todayStr = getTodayDateString(env.appTimezone);
+    return res
+      .status(200)
+      .json(formatBatchResponse(updated, pharmacy?.nearExpiryDays ?? 60, todayStr));
+  } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(400).json({
+        status: 400,
+        error: 'Bad Request',
+        message: 'Batch number already exists for this medicine',
+        fieldErrors: {
+          batchNumber: 'Batch number already exists for this medicine',
+        },
+      });
+    }
+    return next(err);
+  }
+});
+
 router.patch('/batches/:id/stock', async (req, res, next) => {
   try {
     const { id } = req.params;

@@ -1,0 +1,16 @@
+{
+  "name": "MedStock — Pharmacy Inventory & Expiry Manager",
+  "short_name": "MedStock",
+  "description": "Batch-aware medicine inventory, expiry alerts, and reorder management for pharmacies.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1F3A",
+  "theme_color": "#0B1F3A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

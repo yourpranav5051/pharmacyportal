@@ -76,16 +76,38 @@ export function buildMedicineSummary(medicine, batches, nearExpiryDays, todayStr
 
   let earliestNonExpired = null;
   let earliestOverall = null;
-  for (const batch of sortedBatches) {
+  let expiredStock = 0;
+  let expiredBatchesCount = 0;
+  let nearExpiryBatchesCount = 0;
+
+  const enrichedBatches = sortedBatches.map((batch) => {
     const dateStr = toDateOnly(batch.expiryDate);
     if (!earliestOverall) {
       earliestOverall = dateStr;
     }
-    const { daysLeft } = computeBatchMetrics(batch, nearExpiryDays, todayStr);
+    const { status, daysLeft } = computeBatchMetrics(batch, nearExpiryDays, todayStr);
     if (batch.quantity > 0 && daysLeft >= 0 && !earliestNonExpired) {
       earliestNonExpired = dateStr;
     }
-  }
+    if (daysLeft < 0) {
+      expiredStock += batch.quantity;
+    }
+    if (status === 'EXPIRED') {
+      expiredBatchesCount += 1;
+    } else if (status === 'NEAR EXPIRY') {
+      nearExpiryBatchesCount += 1;
+    }
+
+    return {
+      id: String(batch._id),
+      medicineId: String(batch.medicineId),
+      batchNumber: batch.batchNumber,
+      quantity: batch.quantity,
+      expiryDate: dateStr,
+      status,
+      daysLeft,
+    };
+  });
 
   return {
     id: String(medicine._id),
@@ -95,9 +117,13 @@ export function buildMedicineSummary(medicine, batches, nearExpiryDays, todayStr
     unit: medicine.unit,
     lowStockThreshold: medicine.lowStockThreshold,
     sellableStock,
+    expiredStock,
+    expiredBatchesCount,
+    nearExpiryBatchesCount,
     earliestExpiryDate: earliestNonExpired ?? earliestOverall,
     isLowStock: isLowStock(sellableStock, medicine.lowStockThreshold),
     batchCount: sortedBatches.length,
+    batches: enrichedBatches,
   };
 }
 
@@ -245,6 +271,37 @@ router.put('/:id', async (req, res, next) => {
         fieldErrors: {},
       });
     }
+    return next(err);
+  }
+});
+
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const pharmacyId = req.user.pharmacyId;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({
+        status: 404,
+        error: 'Not Found',
+        message: 'Medicine not found',
+        fieldErrors: {},
+      });
+    }
+
+    const deleted = await Medicine.findOneAndDelete({ _id: id, pharmacyId });
+    if (!deleted) {
+      return res.status(404).json({
+        status: 404,
+        error: 'Not Found',
+        message: 'Medicine not found',
+        fieldErrors: {},
+      });
+    }
+
+    await Batch.deleteMany({ pharmacyId, medicineId: deleted._id });
+    return res.status(200).json({ deleted: true, id: String(deleted._id) });
+  } catch (err) {
     return next(err);
   }
 });
